@@ -1,0 +1,6 @@
+s_in ocr_in wjazd "A 1" czas "10:00:00" cap_check bar_in_up car_in bar_in_down;
+s_in ocr_in wjazd "A 2" czas "10:01:00" cap_check bar_in_up car_in bar_in_down;
+s_in ocr_in wjazd "A 3" czas "10:02:00" cap_check bar_in_up car_in bar_in_down;
+s_in ocr_in wjazd "A 4" czas "10:03:00" cap_check bar_in_up car_in bar_in_down;
+s_in ocr_in wjazd "A 5" czas "10:04:00" cap_check bar_in_up car_in bar_in_down;
+s_in ocr_in wjazd "WI 4401A" czas "11:15:00" cap_check bar_in_up car_in bar_in_down;

@@ -1,0 +1,1 @@
+s_in bar_in_up wjazd "KR 932J3" czas "10:00:00" car_in bar_in_down;

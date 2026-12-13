@@ -1,0 +1,5 @@
+cena 10 za godzinę;
+s_in ocr_in wjazd "KR 932J3" czas "10:00:00" cap_check bar_in_up car_in bar_in_down;
+miejsce M12 zajęte przez "KR 932J3" sektor A2;
+pay_scan opłata "KR 932J3" czas "12:25:00" zniżka STUDENT 50 pay_exec;
+s_out ocr_out val_check bar_out_up car_out bar_out_down wyjazd "KR 932J3" czas "12:30:00";
