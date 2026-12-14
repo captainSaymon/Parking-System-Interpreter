@@ -26,6 +26,8 @@ public class ParkingInterpreter extends ParkingBaseListener {
     // stawka za godzine
     private int rate = -1;
 
+    private boolean emergency = false;
+
     // aktywne pojazdy
     private final Map<String, Vehicle> vehicles = new HashMap<>();
 
@@ -67,16 +69,24 @@ public class ParkingInterpreter extends ParkingBaseListener {
         }
         if (free <= 0) {
             System.out.println(head + "NEGATYWNA (Wolne miejsca: 0/" + TOTAL_CAPACITY + ").");
-            System.out.println("[BLOCK] PARKING PEŁNY – Zablokowano wykonanie sygnału 'bar_in_up'. " + "Szlaban wjazdowy pozostaje zamknięty.");
+            System.out.println("[BLOCK] PARKING PEŁNY – Zablokowano wykonanie sygnału 'bar_in_up'. " + "Szlaban wjazdowy pozostaje zamknięty (Światło wjazdowe: CZERWONE).");
             return;
         }
+        if (emergency) {
+    System.out.println("[BLOCK] TRYB AWARYJNY – Zablokowano wjazd pojazdu \"" + plate + "\".");
+    return;
+}
+
+        
 
         Vehicle v = new Vehicle();
         v.entry = LocalTime.parse(timeTxt);
         vehicles.put(plate, v);
         System.out.println(head + "POZYTYWNA (Wolne miejsca: " + free + "/" + TOTAL_CAPACITY + ")"
             + " -> SYGNAŁ SPRZĘTOWY: Otwarto szlaban wjazdowy (bar_in_up)"
+            + " -> Zapalono zielone światło (light_in_green)"
             + " -> Pojazd przejechał (car_in) -> Zamknięto szlaban (bar_in_down)"
+            + " -> Zapalono czerwone światło (light_in_red)"
             + " -> BAZA DANYCH: Dodano aktywny pojazd \"" + plate + "\" (Status: NIEOPŁACONY)");
     }
 
@@ -174,14 +184,15 @@ public class ParkingInterpreter extends ParkingBaseListener {
         String head = "[EXIT] Wykryto pojazd przy wyjeździe (s_out) -> Odczyt OCR: \"" + plate + "\"";
         if (v == null) {
             System.out.println(head + " -> Walidacja (val_check): NEGATYWNA (brak w systemie)");
-            System.out.println("[BLOCK] Zablokowano wykonanie sygnału 'bar_out_up'.");
+            System.out.println("[BLOCK] Zablokowano wykonanie sygnału 'bar_out_up' (Światło wyjazdowe: CZERWONE).");
             return;
         }
-        if (!v.paid) {
-            System.out.println(head + " -> Walidacja (val_check): NEGATYWNA (Status: NIEOPŁACONY)");
-            System.out.println("[BLOCK] Zablokowano wykonanie sygnału 'bar_out_up'. Szlaban wyjazdowy pozostaje zamknięty.");
-            return;
-        }
+        if (!v.paid && !emergency) {
+    System.out.println(head + " -> Walidacja (val_check): NEGATYWNA (Status: NIEOPŁACONY)");
+    System.out.println("[BLOCK] Zablokowano wykonanie sygnału 'bar_out_up'. Szlaban wyjazdowy pozostaje zamknięty (Światło wyjazdowe: CZERWONE).");
+    return;
+}
+
 
         // zwalnianie miejsc z sektoru
         String freed = "";
@@ -193,10 +204,69 @@ public class ParkingInterpreter extends ParkingBaseListener {
 
         // usuwanie pojazdu z aktywnych pojazdow
         vehicles.remove(plate);
-        System.out.println(head + " -> Walidacja (val_check): POZYTYWNA (Status: OPŁACONY)"
+        String valStatus = emergency ? "POMINIĘTA (TRYB AWARYJNY)" : "POZYTYWNA (Status: OPŁACONY)";
+        System.out.println(head + " -> Walidacja (val_check): " + valStatus
             + " -> SYGNAŁ SPRZĘTOWY: Otwarto szlaban wyjazdowy (bar_out_up)"
+            + " -> Zapalono zielone światło (light_out_green)"
             + " -> Pojazd opuścił parking (car_out) o " + timeTxt
             + " -> Zamknięto szlaban (bar_out_down)"
+            + " -> Zapalono czerwone światło (light_out_red)"
             + " -> BAZA DANYCH: Wyrejestrowano \"" + plate + "\"" + freed + ".");
     }
+        // ---------- WYŚWIETLACZ LED ----------
+    @Override
+    public void exitLedDisplay(ParkingParser.LedDisplayContext ctx) {
+        if (ctx.ID() != null) {
+            String sector = ctx.ID().getText();
+            if (!freeInSector.containsKey(sector)) {
+                System.out.println("[ERROR] Wyświetlacz LED: nieznany sektor " + sector + ".");
+                return;
+            }
+            int freeSec = freeInSector.get(sector);
+            int maxSec = SECTOR_CAPACITY.get(sector);
+            String status = (freeSec == 0) ? "BRAK MIEJSC" : "WOLNE: " + freeSec + "/" + maxSec;
+            System.out.println("[LED] Tablica sektora " + sector + " (led_update) -> Wyświetlono: [" + status + "]");
+        } else {
+            int freeTotal = TOTAL_CAPACITY - vehicles.size();
+            String status = (freeTotal <= 0) ? "PARKING PEŁNY" : "WOLNE MIEJSCA: " + freeTotal + "/" + TOTAL_CAPACITY;
+            System.out.println("[LED] Tablica główna przy wjeździe (led_update) -> Wyświetlono: [" + status + "]");
+        }
+    }
+ // ---------- RAPORT STANU ----------
+    @Override
+    public void exitReport(ParkingParser.ReportContext ctx) {
+        System.out.println("================ [RAPORT PARKINGU] ================");
+        System.out.println("Tryb pracy: " + (emergency ? "AWARYJNY" : "NORMALNY")
+            + " | Stawka: " + (rate < 0 ? "nieustawiona" : rate + " PLN/h"));
+        System.out.println("Wolne miejsca ogółem: " + (TOTAL_CAPACITY - vehicles.size()) + "/" + TOTAL_CAPACITY);
+        System.out.println("Sektory: A1=" + freeInSector.get("A1") + "/" + SECTOR_CAPACITY.get("A1")
+            + ", A2=" + freeInSector.get("A2") + "/" + SECTOR_CAPACITY.get("A2")
+            + ", B1=" + freeInSector.get("B1") + "/" + SECTOR_CAPACITY.get("B1"));
+
+        if (vehicles.isEmpty()) {
+            System.out.println("Aktywne pojazdy: brak");
+        } else {
+            System.out.println("Aktywne pojazdy (" + vehicles.size() + "):");
+            for (Map.Entry<String, Vehicle> entry : vehicles.entrySet()) {
+                Vehicle v = entry.getValue();
+String loc = (v.place != null) ? (v.place + " (sektor " + v.sector + ")") : "w ruchu / nieprzypisane";
+String payStatus = v.paid ? "OPŁACONY" : "NIEOPŁACONY";
+System.out.println(" - \"" + entry.getKey() + "\" | Wjazd: " + v.entry + " | Miejsce: " + loc + " | " + payStatus);
+}
+}
+System.out.println("===================================================");
+}
+// ---------- TRYB AWARYJNY ----------
+@Override
+public void exitEmergencyMode(ParkingParser.EmergencyModeContext ctx) {
+String action = ctx.getChild(1).getText();
+if ("start".equals(action)) {
+emergency = true;
+System.out.println("[ALARM] URUCHOMIONO TRYB AWARYJNY -> SYGNAŁY SPRZĘTOWE: Otwarto wszystkie szlabany (bar_all_up), zapalono zielone światła (light_all_green). Ewakuacja aktywna!");
+} else {
+emergency = false;
+System.out.println("[ALARM] ZAKOŃCZONO TRYB AWARYJNY -> SYGNAŁY SPRZĘTOWE: Zamknięto wszystkie szlabany (bar_all_down), zapalono czerwone światła (light_all_red). Przywrócono normalną pracę.");
+}
+}
+
 }

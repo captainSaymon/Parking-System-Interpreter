@@ -1,5 +1,13 @@
 cena 10 za godzinę;
-s_in ocr_in wjazd "KR 932J3" czas "10:00:00" cap_check bar_in_up car_in bar_in_down;
+s_in ocr_in wjazd "KR 932J3" czas "10:00:00" cap_check bar_in_up light_in_green car_in bar_in_down light_in_red;
 miejsce M12 zajęte przez "KR 932J3" sektor A2;
+s_in ocr_in wjazd "WA 5510A" czas "11:15:00" cap_check bar_in_up light_in_green car_in bar_in_down light_in_red;
+led_update wyświetlacz;
+led_update wyświetlacz sektor A2;
+raport;
 pay_scan opłata "KR 932J3" czas "12:25:00" zniżka STUDENT 50 pay_exec;
-s_out ocr_out val_check bar_out_up car_out bar_out_down wyjazd "KR 932J3" czas "12:30:00";
+s_out ocr_out val_check bar_out_up light_out_green car_out bar_out_down light_out_red wyjazd "KR 932J3" czas "12:30:00";
+awaria start bar_all_up light_all_green;
+s_out ocr_out val_check bar_out_up light_out_green car_out bar_out_down light_out_red wyjazd "WA 5510A" czas "12:35:00";
+awaria stop bar_all_down light_all_red;
+raport;
