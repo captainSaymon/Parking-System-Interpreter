@@ -11,6 +11,9 @@ statement
     | sensorParking
     | paymentProcess
     | exitProcess
+    | ledDisplay
+    | report
+    | emergencyMode
     ;
 
 setPrice
@@ -19,7 +22,7 @@ setPrice
 
 entryProcess
     : 's_in' 'ocr_in' 'wjazd' STRING 'czas' TIME
-      'cap_check' 'bar_in_up' 'car_in' 'bar_in_down' ';'
+      'cap_check' 'bar_in_up' 'light_in_green' 'car_in' 'bar_in_down' 'light_in_red' ';'
     ;
 
 sensorParking
@@ -31,8 +34,20 @@ paymentProcess
     ;
 
 exitProcess
-    : 's_out' 'ocr_out' 'val_check' 'bar_out_up' 'car_out' 'bar_out_down'
+    : 's_out' 'ocr_out' 'val_check' 'bar_out_up' 'light_out_green' 'car_out' 'bar_out_down' 'light_out_red'
       'wyjazd' STRING 'czas' TIME ';'
+    ;
+
+ledDisplay
+    : 'led_update' 'wyświetlacz' ('sektor' ID)? ';'
+    ;
+
+report
+    : 'raport' ';'
+    ;
+
+emergencyMode
+    : 'awaria' ('start' 'bar_all_up' 'light_all_green' | 'stop' 'bar_all_down' 'light_all_red') ';'
     ;
 
 // ---------- LEXER ----------
